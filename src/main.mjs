@@ -41,17 +41,25 @@ function insertAtPosition(editor, cb) {
 
 function promptForInput(settings = {}) {
   const workspace = nova.workspace;
+  const historyKey = settings.secure ? null : settings.historyKey;
+  const lastValue = historyKey ? nova.config.get(historyKey, "string") : null;
   workspace.showInputPanel(
     nova.localize(settings.body),
     {
       label: settings.title ? nova.localize(settings.title) : null,
       placeholder: settings.placeholder || null,
-      value: settings.value || null,
+      value: lastValue || settings.value || null,
       secure: settings.secure ? true : false,
     },
     (reply) => {
-      if (reply) {
+      if (reply === null) {
+        return;
+      }
+      if (reply.trim()) {
         settings.cb(reply);
+        if (historyKey) {
+          nova.config.set(historyKey, reply);
+        }
       } else if (settings.fallbackValue) {
         settings.cb(settings.fallbackValue);
       }
@@ -167,7 +175,7 @@ export function activate() {
       );
     } else {
       promptForInput({
-        id: "random.numberFloat",
+        historyKey: "random.numberFloat.lastRange",
         title: "Number range",
         body: "Enter a lower and upper limit separated by a comma (e.g. 1, 100).",
         placeholder: nova.config.get("random.defaultNumberRange", "string"),
@@ -195,7 +203,7 @@ export function activate() {
       );
     } else {
       promptForInput({
-        id: "random.numberInt",
+        historyKey: "random.numberInt.lastRange",
         title: "Number range",
         body: "Enter a lower and upper limit separated by a comma (e.g. 1, 100).",
         placeholder: nova.config.get("random.defaultNumberRange", "string"),
@@ -215,7 +223,7 @@ export function activate() {
       );
     } else {
       promptForInput({
-        id: "random.numberBinary",
+        historyKey: "random.numberBinary.lastRange",
         title: "Number range",
         body: "Enter a lower and upper limit separated by a comma (e.g. 1, 100).",
         placeholder: nova.config.get("random.defaultNumberRange", "string"),
